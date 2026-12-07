@@ -1,0 +1,42 @@
+name: Notify IndexNow on website updates
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '*.html'
+      - 'sitemap.xml'
+      - 'robots.txt'
+permissions:
+  contents: read
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Submit updated site URLs to IndexNow
+        shell: bash
+        run: |
+          cat > indexnow.json <<'JSON'
+          {
+            "host": "hrdrnn.github.io",
+            "key": "5cb11db2b535a865ce39caa140358bb9",
+            "keyLocation": "https://hrdrnn.github.io/word-study-knowledge/5cb11db2b535a865ce39caa140358bb9.txt",
+            "urlList": [
+              "https://hrdrnn.github.io/word-study-knowledge/",
+              "https://hrdrnn.github.io/word-study-knowledge/prefixes.html",
+              "https://hrdrnn.github.io/word-study-knowledge/bases.html",
+              "https://hrdrnn.github.io/word-study-knowledge/suffixes.html",
+              "https://hrdrnn.github.io/word-study-knowledge/orthography.html",
+              "https://hrdrnn.github.io/word-study-knowledge/phonology.html",
+              "https://hrdrnn.github.io/word-study-knowledge/syllabication.html",
+              "https://hrdrnn.github.io/word-study-knowledge/literacy.html",
+              "https://hrdrnn.github.io/word-study-knowledge/references.html"
+            ]
+          }
+          JSON
+          status=$(curl --silent --show-error --max-time 30 -o response.txt -w '%{http_code}' -H 'Content-Type: application/json; charset=utf-8' --data-binary @indexnow.json https://api.indexnow.org/indexnow)
+          echo "IndexNow response: $status"
+          cat response.txt
+          if [[ "$status" != "200" && "$status" != "202" ]]; then
+            exit 1
+          fi
